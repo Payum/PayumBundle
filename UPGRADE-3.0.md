@@ -78,3 +78,7 @@ php bin/console cache:clear
 php bin/console debug:container payum
 php bin/console debug:router | grep payum
 ```
+
+## Notify route answers
+
+With payum/core 2.x, for a gateway that verifies webhooks, `/payment/notify/{payum_token}` now answers `400` with an empty body when the signature is bad, and sends the acknowledgement the gateway chose (status, body and headers). It used to answer `204` every time. Check that your PSP or monitoring does not read the old `204` as success for a rejected message. Gateways that verify while handling, and payum/core 1.x, still answer `204`.
