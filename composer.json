@@ -72,13 +72,19 @@
         "symfony/web-profiler-bundle": "^6.4 || ^7.0 || ^8.0",
         "symfony/yaml": "^6.4 || ^7.0 || ^8.0",
         "twig/twig": "^2.0 || ^3.0",
-        "symfony/lock": "^6.4 || ^7.0 || ^8.0"
+        "symfony/lock": "^6.4 || ^7.0 || ^8.0",
+        "symfony/webhook": "^6.4 || ^7.0 || ^8.0",
+        "symfony/remote-event": "^6.4 || ^7.0 || ^8.0",
+        "symfony/messenger": "^6.4 || ^7.0 || ^8.0"
     },
     "suggest": {
         "sonata-project/admin-bundle": "^3 If you want to configure payments in the backend.",
         "paragonie/halite": "^5.1 If you want to encrypt stored gateway configs (needs payum/core 2.0)",
         "defuse/php-encryption": "^2 If you want to encrypt stored gateway configs",
-        "symfony/lock": "^6.4 To let one request at a time work on a payment with payum.locking (needs payum/core 2.0)"
+        "symfony/lock": "^6.4 To let one request at a time work on a payment with payum.locking (needs payum/core 2.0)",
+        "symfony/webhook": "^6.4 To receive gateway webhooks, and handle them asynchronously with symfony/messenger (needs payum/core 2.0)",
+        "symfony/remote-event": "^6.4 To turn received webhooks into remote events that are handled asynchronously (needs payum/core 2.0)",
+        "symfony/messenger": "^6.4 To handle webhooks asynchronously through a message bus (needs payum/core 2.0)"
     },
     "autoload": {
         "psr-4": { "Payum\\Bundle\\PayumBundle\\": "" }
