@@ -76,6 +76,7 @@ class PayumExtension extends Extension implements PrependExtensionInterface
         $loader->load('form.php');
 
         if (PayumVersion::supportsDependencyInjection()
+            && method_exists(\Payum\Core\Gateway::class, 'verifyWebhook')
             && interface_exists(RequestParserInterface::class)
             && class_exists(ConsumeRemoteEventMessage::class)
             && interface_exists(MessageBusInterface::class)
