@@ -19,6 +19,9 @@ use Payum\Core\Idempotency\CacheIdempotencyStore;
 use Payum\Core\Middleware\LockingMiddleware;
 use Payum\Core\Middleware\MiddlewareInterface;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RemoteEvent\Messenger\ConsumeRemoteEventMessage;
+use Symfony\Component\Webhook\Client\RequestParserInterface;
 use Payum\Core\Registry\DynamicRegistry;
 use Payum\Core\Storage\CryptoStorageDecorator;
 use Sonata\AdminBundle\Admin\AbstractAdmin;
@@ -71,6 +74,14 @@ class PayumExtension extends Extension implements PrependExtensionInterface
         $loader->load('commands.php');
         $loader->load('controller.php');
         $loader->load('form.php');
+
+        if (PayumVersion::supportsDependencyInjection()
+            && interface_exists(RequestParserInterface::class)
+            && class_exists(ConsumeRemoteEventMessage::class)
+            && interface_exists(MessageBusInterface::class)
+        ) {
+            $loader->load('webhook.php');
+        }
 
         if ($container->getParameter('kernel.debug')) {
             $loader->load('debug.php');

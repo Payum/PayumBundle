@@ -12,6 +12,7 @@ use Payum\Bundle\PayumBundle\Controller\RefundController;
 use Payum\Bundle\PayumBundle\Controller\SyncController;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Reference;
 
 return static function (ContainerBuilder $container): void {
@@ -41,6 +42,9 @@ return static function (ContainerBuilder $container): void {
     $container->setDefinition(NotifyController::class, new ChildDefinition(PayumController::class))
         ->setPublic(true)
         ->setAutowired(true)
+        // both missing without symfony/webhook or an enabled Messenger, and the webhook is handled in the request
+        ->setArgument('$parser', new Reference('payum.webhook.request_parser', ContainerInterface::NULL_ON_INVALID_REFERENCE))
+        ->setArgument('$bus', new Reference('messenger.default_bus', ContainerInterface::NULL_ON_INVALID_REFERENCE))
         ->addTag('container.service_subscriber')
     ;
 

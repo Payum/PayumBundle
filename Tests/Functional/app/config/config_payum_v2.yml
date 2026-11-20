@@ -7,6 +7,10 @@ services:
         tags:
             - { name: payum.action, gateway: diGateway }
 
+    Payum\Bundle\PayumBundle\Tests\Functional\Fixture\LegacyNotifyAction:
+        tags:
+            - { name: payum.action, gateway: diGateway }
+
     Payum\Bundle\PayumBundle\Tests\Functional\Fixture\StatusListener:
         tags:
             - { name: kernel.event_listener, event: Payum\Core\Event\StatusChanged, method: __invoke }
@@ -28,6 +32,12 @@ services:
 framework:
     lock: 'flock'
     http_client: ~
+    # on by default when the application requires symfony/remote-event, not when only the bundle's dev dependencies do
+    remote_event: true
+    # no routing, so a webhook is handled while the PSP waits; config_webhook_async.yml queues it
+    messenger:
+        transports:
+            async: 'in-memory://'
 
 payum:
     locking:
@@ -43,6 +53,8 @@ payum:
     gateways:
         diGateway:
             factory: 'core'
+        webhookGateway:
+            config: Payum\Bundle\PayumBundle\Tests\Functional\Fixture\SignedNotifyConfig
         offlineFromConfig:
             config: Payum\Offline\OfflineConfig
             arguments:
