@@ -1,0 +1,3 @@
+framework:
+    # Messenger on, but nothing to handle a remote event
+    remote_event: false
