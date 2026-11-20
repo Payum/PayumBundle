@@ -151,6 +151,17 @@ class WebhookTest extends WebTestCase
         $this->assertCount(0, $this->transport()->getSent());
     }
 
+    public function testShouldHandleInlineWhenNothingHandlesRemoteEvents(): void
+    {
+        $this->useKernel('webhook_no_remote_event');
+        $payment = $this->storePayment();
+
+        $this->postWebhook($this->createNotifyToken($payment)->getTargetUrl());
+
+        $this->assertSame(204, $this->client->getResponse()->getStatusCode());
+        $this->assertSame(PaymentStatus::Captured, $this->reload($payment)->getStatus());
+    }
+
     private function postWebhook(string $url, string $signature = 'good', string $acknowledge = ''): void
     {
         $server = ['HTTP_X_SIGNATURE' => $signature, 'CONTENT_TYPE' => 'application/json'];
@@ -163,8 +174,13 @@ class WebhookTest extends WebTestCase
 
     private function useAsyncKernel(): void
     {
+        $this->useKernel('webhook_async');
+    }
+
+    private function useKernel(string $environment): void
+    {
         self::ensureKernelShutdown();
-        $this->client = static::createClient(['environment' => 'webhook_async']);
+        $this->client = static::createClient(['environment' => $environment]);
     }
 
     private function transport(): InMemoryTransport
