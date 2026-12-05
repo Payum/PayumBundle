@@ -16,6 +16,8 @@ use Payum\Core\Security\TokenInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\RemoteEvent\Messenger\ConsumeRemoteEventMessage;
 
@@ -99,7 +101,16 @@ class NotifyController extends PayumController
             return null;
         }
 
-        $this->bus->dispatch(new ConsumeRemoteEventMessage('payum', $event));
+        try {
+            $this->bus->dispatch(new ConsumeRemoteEventMessage('payum', $event));
+        } catch (HandlerFailedException $e) {
+            // handled in the request, and the gateway wants the message again: tell the PSP to redeliver
+            if ([] !== $e->getWrappedExceptions(RecoverableMessageHandlingException::class, true)) {
+                return new Response('', Response::HTTP_SERVICE_UNAVAILABLE);
+            }
+
+            throw $e;
+        }
 
         return $this->acknowledge($event->webhook->acknowledgement);
     }

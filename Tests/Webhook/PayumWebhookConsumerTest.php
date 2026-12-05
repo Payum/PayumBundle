@@ -11,9 +11,11 @@ use Payum\Core\Command\NotifyCommand;
 use Payum\Core\Gateway;
 use Payum\Core\Handler\WebhookEvent;
 use Payum\Core\Payum;
+use Payum\Core\Result\NotifyResult;
 use Payum\Core\Security\TokenInterface;
 use Payum\Core\Storage\StorageInterface;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Messenger\Exception\RecoverableMessageHandlingException;
 use Symfony\Component\Messenger\Exception\UnrecoverableMessageHandlingException;
 use Symfony\Component\RemoteEvent\RemoteEvent;
 
@@ -60,6 +62,16 @@ class PayumWebhookConsumerTest extends TestCase
             ->consume(new PayumRemoteEvent('gw', WebhookEvent::verified([]), 'gone'));
     }
 
+    public function testShouldHandTheMessageBackWhenTheGatewayAsksForItAgain(): void
+    {
+        $captured = [];
+
+        $this->expectException(RecoverableMessageHandlingException::class);
+
+        (new PayumWebhookConsumer($this->payum('gw', $captured, result: NotifyResult::retry())))
+            ->consume(new PayumRemoteEvent('gw', WebhookEvent::verified([])));
+    }
+
     public function testShouldRefuseAForeignRemoteEvent(): void
     {
         $captured = [];
@@ -72,13 +84,13 @@ class PayumWebhookConsumerTest extends TestCase
     /**
      * @param list<NotifyCommand> $captured
      */
-    private function payum(string $name, array &$captured, ?TokenInterface $token = null): Payum
+    private function payum(string $name, array &$captured, ?TokenInterface $token = null, ?NotifyResult $result = null): Payum
     {
         $gateway = $this->createMock(Gateway::class);
-        $gateway->method('execute')->willReturnCallback(static function (NotifyCommand $command) use (&$captured) {
+        $gateway->method('execute')->willReturnCallback(static function (NotifyCommand $command) use (&$captured, $result) {
             $captured[] = $command;
 
-            return null;
+            return $result ?? NotifyResult::handled();
         });
 
         $storage = $this->createMock(StorageInterface::class);
