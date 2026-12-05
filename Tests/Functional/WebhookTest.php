@@ -162,14 +162,30 @@ class WebhookTest extends WebTestCase
         $this->assertSame(PaymentStatus::Captured, $this->reload($payment)->getStatus());
     }
 
-    private function postWebhook(string $url, string $signature = 'good', string $acknowledge = ''): void
+    public function testGatewayRouteShouldAnswer503WhenTheGatewayAsksForTheMessageAgain(): void
+    {
+        $this->postWebhook('/payment/notify/unsafe/webhookGateway', body: '{"retry":true}');
+
+        $this->assertSame(503, $this->client->getResponse()->getStatusCode());
+    }
+
+    public function testGatewayRouteShouldAnswer503WhenTheGatewayAsksForTheMessageAgainWithoutRemoteEvents(): void
+    {
+        $this->useKernel('webhook_no_remote_event');
+
+        $this->postWebhook('/payment/notify/unsafe/webhookGateway', body: '{"retry":true}');
+
+        $this->assertSame(503, $this->client->getResponse()->getStatusCode());
+    }
+
+    private function postWebhook(string $url, string $signature = 'good', string $acknowledge = '', string $body = '{"transaction":"txn_1"}'): void
     {
         $server = ['HTTP_X_SIGNATURE' => $signature, 'CONTENT_TYPE' => 'application/json'];
         if ('' !== $acknowledge) {
             $server['HTTP_X_ACKNOWLEDGE'] = $acknowledge;
         }
 
-        $this->client->request('POST', $url, [], [], $server, '{"transaction":"txn_1"}');
+        $this->client->request('POST', $url, [], [], $server, $body);
     }
 
     private function useAsyncKernel(): void

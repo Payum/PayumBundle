@@ -16,7 +16,8 @@ use Payum\Core\Result\PaymentStatus;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * Accepts a message signed "good". An X-Acknowledge header names what to answer the PSP with.
+ * Accepts a message signed "good". An X-Acknowledge header names what to answer the PSP with, and a
+ * payload with "retry" asks for the message again.
  */
 final class SignedNotifyHandler implements NotifyHandlerInterface
 {
@@ -28,8 +29,10 @@ final class SignedNotifyHandler implements NotifyHandlerInterface
 
         $acknowledge = $request->getHeaderLine('X-Acknowledge');
 
+        $payload = json_decode((string) $request->getBody(), true) ?: [];
+
         return WebhookEvent::verified(
-            json_decode((string) $request->getBody(), true) ?: [],
+            $payload,
             'evt_1',
             'payment.captured',
             '' === $acknowledge ? null : Acknowledgement::ok($acknowledge),
@@ -38,6 +41,10 @@ final class SignedNotifyHandler implements NotifyHandlerInterface
 
     public function handle(NotifyCommand $command, WebhookEvent $event, Context $context): NotifyResult
     {
+        if ($event->payload['retry'] ?? false) {
+            return NotifyResult::retry();
+        }
+
         // An endpoint routed by gateway names no payment; a real handler would find it from the payload.
         if (null === $command->subject() && null === $command->token()) {
             return $context->execute(NotifyCommand::forPayment(new Payment())->withEvent($event));
