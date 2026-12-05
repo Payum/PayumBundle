@@ -8,7 +8,10 @@ use Payum\Bundle\PayumBundle\PayumVersion;
 use Payum\Bundle\PayumBundle\Tests\Functional\Fixture\LegacyNotifyAction;
 use Payum\Bundle\PayumBundle\Tests\Functional\Fixture\StatusListener;
 use Payum\Core\Event\StatusChanged;
+use Payum\Core\Model\Identity;
 use Payum\Core\Model\Payment;
+use Payum\Core\Model\ReferenceRecord;
+use Payum\Core\Reference\MerchantReference;
 use Payum\Core\Payum;
 use Payum\Core\Result\PaymentStatus;
 use Payum\Core\Security\TokenInterface;
@@ -176,6 +179,26 @@ class WebhookTest extends WebTestCase
         $this->postWebhook('/payment/notify/unsafe/webhookGateway', body: '{"retry":true}');
 
         $this->assertSame(503, $this->client->getResponse()->getStatusCode());
+    }
+
+    public function testGatewayRouteShouldFindThePaymentFromAReferenceRecordedInAnEarlierRequest(): void
+    {
+        $this->useKernel('webhook_references');
+        $payment = $this->storePayment();
+        $identity = new Identity($payment->getNumber(), Payment::class);
+        $references = $this->getPayum()->getStorage(ReferenceRecord::class);
+        $record = $references->create();
+        $record->populate(MerchantReference::NAMESPACE, MerchantReference::of($identity), 'webhookGateway', $identity);
+        $references->update($record);
+
+        $this->useKernel('webhook_references');
+        $this->postWebhook(
+            '/payment/notify/unsafe/webhookGateway',
+            body: json_encode(['merchant_reference' => MerchantReference::of($identity)]),
+        );
+
+        $this->assertSame(204, $this->client->getResponse()->getStatusCode());
+        $this->assertSame(PaymentStatus::Captured, $this->reload($payment)->getStatus());
     }
 
     private function postWebhook(string $url, string $signature = 'good', string $acknowledge = '', string $body = '{"transaction":"txn_1"}'): void

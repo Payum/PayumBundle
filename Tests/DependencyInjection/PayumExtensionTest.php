@@ -368,6 +368,58 @@ class PayumExtensionTest extends TestCase
         $this->assertEquals([new Reference('cache.app')], $definition->getArguments());
     }
 
+    public function testShouldKeepReferencesInTheStorageOfReferenceRecords(): void
+    {
+        $this->skipUnlessPayumSupportsDependencyInjection();
+
+        $container = $this->loadStorages([\Payum\Core\Model\ReferenceRecord::class]);
+
+        $definition = $container->getDefinition('payum.reference_index');
+
+        $this->assertSame(\Payum\Core\Reference\StorageReferenceIndex::class, $definition->getClass());
+        $this->assertEquals([new Reference('payum.storage.payum_core_model_referencerecord')], $definition->getArguments());
+    }
+
+    public function testShouldLeaveTheReferenceIndexToPayumWithoutAStorageOfReferenceRecords(): void
+    {
+        $this->skipUnlessPayumSupportsDependencyInjection();
+
+        $container = $this->loadStorages([\Payum\Core\Model\Payment::class]);
+
+        $this->assertFalse($container->hasDefinition('payum.reference_index'));
+    }
+
+    public function testThrowIfTwoStoragesHoldReferenceRecords(): void
+    {
+        $this->skipUnlessPayumSupportsDependencyInjection();
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('one storage of reference records');
+
+        $this->loadStorages([\Payum\Core\Model\ReferenceRecord::class, ReferenceRecordSubclass::class]);
+    }
+
+    /**
+     * @param list<class-string> $modelClasses
+     */
+    private function loadStorages(array $modelClasses): ContainerBuilder
+    {
+        $extension = new PayumExtension;
+        $extension->addStorageFactory(new FeeStorageFactory());
+        $extension->addStorageFactory(new NamedStorageFactory());
+
+        $container = new ContainerBuilder;
+        $container->setParameter('kernel.debug', false);
+        $container->setParameter('kernel.bundles', []);
+
+        $extension->load([[
+            'security' => ['token_storage' => ['Payum\Core\Model\Token' => ['bar_storage' => ['bar_opt' => 'val']]]],
+            'storages' => array_fill_keys($modelClasses, ['named_storage' => []]),
+        ]], $container);
+
+        return $container;
+    }
+
     private function loadConfig(array $config): ContainerBuilder
     {
         $extension = new PayumExtension;
@@ -428,5 +480,31 @@ class FeeStorageFactory implements StorageFactoryInterface
             ->scalarNode('bar_opt')->isRequired()->cannotBeEmpty()->end()
             ->end()
         ;
+    }
+}
+
+class NamedStorageFactory implements StorageFactoryInterface
+{
+    public function create(ContainerBuilder $container, $modelClass, array $config): string
+    {
+        $storageId = 'payum.storage.'.strtolower(str_replace('\\', '_', $modelClass));
+        $container->setDefinition($storageId, new Definition(\stdClass::class));
+
+        return $storageId;
+    }
+
+    public function getName(): string
+    {
+        return 'named_storage';
+    }
+
+    public function addConfiguration(ArrayNodeDefinition $builder): void
+    {
+    }
+}
+
+if (class_exists(\Payum\Core\Model\ReferenceRecord::class)) {
+    class ReferenceRecordSubclass extends \Payum\Core\Model\ReferenceRecord
+    {
     }
 }

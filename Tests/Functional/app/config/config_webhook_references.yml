@@ -1,0 +1,6 @@
+payum:
+    storages:
+        Payum\Core\Model\ReferenceRecord:
+            filesystem:
+                storage_dir: '%kernel.cache_dir%'
+                id_property: key
