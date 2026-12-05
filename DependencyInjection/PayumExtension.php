@@ -19,6 +19,9 @@ use Payum\Core\Idempotency\CacheIdempotencyStore;
 use Payum\Core\Middleware\LockingMiddleware;
 use Payum\Core\Middleware\MiddlewareInterface;
 use Symfony\Component\Lock\LockFactory;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\RemoteEvent\Messenger\ConsumeRemoteEventMessage;
+use Symfony\Component\Webhook\Client\RequestParserInterface;
 use Payum\Core\Registry\DynamicRegistry;
 use Payum\Core\Storage\CryptoStorageDecorator;
 use Sonata\AdminBundle\Admin\AbstractAdmin;
@@ -38,6 +41,8 @@ use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\Propel1StorageF
 use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\Propel2StorageFactory;
 use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\DoctrineStorageFactory;
 use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\FilesystemStorageFactory;
+use Payum\Core\Model\ReferenceRecord;
+use Payum\Core\Reference\StorageReferenceIndex;
 
 class PayumExtension extends Extension implements PrependExtensionInterface
 {
@@ -71,6 +76,15 @@ class PayumExtension extends Extension implements PrependExtensionInterface
         $loader->load('commands.php');
         $loader->load('controller.php');
         $loader->load('form.php');
+
+        if (PayumVersion::supportsDependencyInjection()
+            && method_exists(\Payum\Core\Gateway::class, 'verifyWebhook')
+            && interface_exists(RequestParserInterface::class)
+            && class_exists(ConsumeRemoteEventMessage::class)
+            && interface_exists(MessageBusInterface::class)
+        ) {
+            $loader->load('webhook.php');
+        }
 
         if ($container->getParameter('kernel.debug')) {
             $loader->load('debug.php');
@@ -337,6 +351,15 @@ class PayumExtension extends Extension implements PrependExtensionInterface
                 foreach ($storageConfig['extension']['factories'] as $factory) {
                     $storageExtension->addTag('payum.extension', array('factory' => $factory));
                 }
+            }
+
+            if (class_exists(ReferenceRecord::class) && is_a($modelClass, ReferenceRecord::class, true)) {
+                if ($container->hasDefinition('payum.reference_index')) {
+                    throw new LogicException(sprintf('Payum keeps its references in one storage of reference records, but "%s" is a second one.', $modelClass));
+                }
+
+                $container->register('payum.reference_index', StorageReferenceIndex::class)
+                    ->setArguments([new Reference($storageId)]);
             }
         }
     }

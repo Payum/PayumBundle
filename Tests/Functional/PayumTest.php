@@ -71,8 +71,8 @@ class PayumTest extends WebTestCase
 
         $gateways = $payum->getGateways();
         $this->assertIsArray($gateways);
-        // config_payum_v2.yml adds three gateways: one of the core factory and two registered by their config class
-        $this->assertCount(PayumVersion::supportsDependencyInjection() ? 5 : 2, $gateways);
+        // config_payum_v2.yml adds four gateways: one of the core factory and three registered by their config class
+        $this->assertCount(PayumVersion::supportsDependencyInjection() ? 6 : 2, $gateways);
     }
 
     public function testShouldReturnGatewaysFactories(): void

@@ -10,6 +10,7 @@ use Payum\Bundle\PayumBundle\DependencyInjection\Compiler\BuildGatewaysPass;
 use Payum\Bundle\PayumBundle\DependencyInjection\Compiler\BuildMiddlewaresPass;
 use Payum\Bundle\PayumBundle\DependencyInjection\Compiler\BuildProfilerPass;
 use Payum\Bundle\PayumBundle\DependencyInjection\Compiler\BuildStoragesPass;
+use Payum\Bundle\PayumBundle\DependencyInjection\Compiler\WebhookBusPass;
 use Symfony\Component\HttpKernel\Bundle\Bundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 
@@ -28,5 +29,6 @@ class PayumBundle extends Bundle
         $container->addCompilerPass(new BuildGlobalContainerPass());
         $container->addCompilerPass(new BuildMiddlewaresPass());
         $container->addCompilerPass(new BuildProfilerPass());
+        $container->addCompilerPass(new WebhookBusPass());
     }
 }

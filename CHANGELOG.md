@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+* With payum/core 2.x, webhooks are received through symfony/webhook, symfony/remote-event and Messenger. The notify controller verifies the message while the PSP waits, answers `400` when it fails, and dispatches a `ConsumeRemoteEventMessage` that runs the gateway's notify handler through the `payum` remote event consumer. Route that message to a transport to queue it. Without the three packages, `framework.remote_event` or a bus, the webhook is handled in the request. A message the gateway asks for again, because its payment cannot be found yet, gets `503` when handled in the request and is retried by Messenger when queued.
+* With payum/core 2.x, a storage configured under `payum.storages` for `Payum\Core\Model\ReferenceRecord` or a subclass keeps the references a webhook on `/payment/notify/unsafe/{gateway}` finds its payment by. Without one they are kept in memory and lost at the end of the request.
 * `dynamic_gateways.encryption.halite_key` encrypts stored gateway configs with paragonie/halite. It needs payum/core 2.0 or newer; `defuse_secret_key` keeps working, and setting both is refused.
 * `payum:security:reencrypt-gateway-configs` saves every stored gateway config again with the configured key. It encrypts configs stored as plain text, and moves configs to a new key or library when the old one is set under `dynamic_gateways.encryption.previous`. A run that stops part-way can be started again.
 * With payum/core 2.x, gateways now use the application's PSR-18 HTTP client, PSR-17 factories, clock and lock factory when it has them, instead of ones Payum discovers.

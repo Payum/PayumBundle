@@ -21,7 +21,7 @@ class AppKernelShared extends Kernel
 
     public function getCacheDir(): string
     {
-        return sys_get_temp_dir() . '/PayumBundle/cache';
+        return sys_get_temp_dir() . '/PayumBundle/cache/' . $this->environment;
     }
 
     public function getLogDir(): string
@@ -37,6 +37,10 @@ class AppKernelShared extends Kernel
 
         if (Payum\Bundle\PayumBundle\PayumVersion::supportsDependencyInjection()) {
             $loader->load(__DIR__ . '/config/config_payum_v2.yml');
+        }
+
+        if (is_file($file = __DIR__ . '/config/config_' . $this->environment . '.yml')) {
+            $loader->load($file);
         }
     }
 }

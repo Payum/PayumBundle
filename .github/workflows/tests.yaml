@@ -16,14 +16,15 @@ jobs:
         # every PHP and Symfony pair runs against both payum/core 1.x and 2.x
         payum: [ '1.x', '2.x' ]
         versions:
+          # maintained Symfony lines only: Composer refuses every 7.0 and 8.0 release over security advisories
           - { php: '8.1', symfony: '6.4.*' }
           - { php: '8.2', symfony: '6.4.*' }
-          - { php: '8.2', symfony: '7.0.*' }
-          - { php: '8.3', symfony: '7.0.*' }
-          - { php: '8.4', symfony: '7.0.*' }
-          - { php: '8.4', symfony: '8.0.*' }
-          - { php: '8.5', symfony: '7.0.*' }
-          - { php: '8.5', symfony: '8.0.*' }
+          - { php: '8.2', symfony: '7.4.*' }
+          - { php: '8.3', symfony: '7.4.*' }
+          - { php: '8.4', symfony: '7.4.*' }
+          - { php: '8.4', symfony: '8.*' }
+          - { php: '8.5', symfony: '7.4.*' }
+          - { php: '8.5', symfony: '8.*' }
 
     steps:
       - name: Checkout
@@ -49,10 +50,12 @@ jobs:
       - name: Install Symfony ${{ matrix.versions.symfony }}
         run: composer config extra.symfony.require ${{ matrix.versions.symfony }}
 
+      # Flex applies extra.symfony.require only when it is loaded before Composer resolves, which a Flex
+      # required by the project is not on a fresh install
       - name: Install Symfony Flex
         run: |
-          composer config --no-plugins allow-plugins.symfony/flex true
-          composer require symfony/flex:"^1|^2" --no-update
+          composer global config --no-plugins allow-plugins.symfony/flex true
+          composer global require --no-progress --no-scripts --no-plugins symfony/flex
 
       - name: Install Payum 2.x
         if: matrix.payum == '2.x'
