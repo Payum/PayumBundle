@@ -8,6 +8,7 @@ use Payum\Bundle\PayumBundle\DependencyInjection\Compiler\BuildGlobalContainerPa
 use Payum\Bundle\PayumBundle\DI\SymfonyContainerAdapter;
 use Payum\Bundle\PayumBundle\PayumVersion;
 use Payum\Core\Idempotency\IdempotencyStoreInterface;
+use Payum\Core\Reference\ReferenceIndexInterface;
 use PHPUnit\Framework\TestCase;
 use Psr\Clock\ClockInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -99,6 +100,7 @@ class BuildGlobalContainerPassTest extends TestCase
         $container->setAlias(ClockInterface::class, 'clock');
         $container->setDefinition('lock.factory', new Definition(stdClass::class));
         $container->setDefinition('payum.idempotency_store', new Definition(stdClass::class));
+        $container->setDefinition('payum.reference_index', new Definition(stdClass::class));
 
         (new BuildGlobalContainerPass())->process($container);
 
@@ -107,6 +109,7 @@ class BuildGlobalContainerPassTest extends TestCase
         $this->assertArrayHasKey(ClockInterface::class, $services);
         $this->assertArrayHasKey(LockFactory::class, $services);
         $this->assertArrayHasKey(IdempotencyStoreInterface::class, $services);
+        $this->assertArrayHasKey(ReferenceIndexInterface::class, $services);
     }
 
     public function testShouldShareTheRequestSymfonyServes(): void

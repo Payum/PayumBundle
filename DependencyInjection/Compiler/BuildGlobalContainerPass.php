@@ -6,6 +6,7 @@ namespace Payum\Bundle\PayumBundle\DependencyInjection\Compiler;
 
 use Payum\Bundle\PayumBundle\PayumVersion;
 use Payum\Core\Idempotency\IdempotencyStoreInterface;
+use Payum\Core\Reference\ReferenceIndexInterface;
 use Psr\Clock\ClockInterface;
 use Psr\EventDispatcher\EventDispatcherInterface as PsrEventDispatcherInterface;
 use Psr\Http\Client\ClientInterface;
@@ -61,6 +62,8 @@ class BuildGlobalContainerPass implements CompilerPassInterface
         ClockInterface::class => ClockInterface::class,
         LockFactory::class => 'lock.factory',
         IdempotencyStoreInterface::class => 'payum.idempotency_store',
+        // registered by the bundle when a storage holds reference records
+        ReferenceIndexInterface::class => 'payum.reference_index',
         // registered by the bundle: the request Symfony is serving, as PSR-7
         ServerRequestInterface::class => 'payum.http.server_request',
     ];

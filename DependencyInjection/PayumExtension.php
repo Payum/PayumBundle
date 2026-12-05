@@ -41,6 +41,8 @@ use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\Propel1StorageF
 use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\Propel2StorageFactory;
 use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\DoctrineStorageFactory;
 use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\FilesystemStorageFactory;
+use Payum\Core\Model\ReferenceRecord;
+use Payum\Core\Reference\StorageReferenceIndex;
 
 class PayumExtension extends Extension implements PrependExtensionInterface
 {
@@ -349,6 +351,15 @@ class PayumExtension extends Extension implements PrependExtensionInterface
                 foreach ($storageConfig['extension']['factories'] as $factory) {
                     $storageExtension->addTag('payum.extension', array('factory' => $factory));
                 }
+            }
+
+            if (class_exists(ReferenceRecord::class) && is_a($modelClass, ReferenceRecord::class, true)) {
+                if ($container->hasDefinition('payum.reference_index')) {
+                    throw new LogicException(sprintf('Payum keeps its references in one storage of reference records, but "%s" is a second one.', $modelClass));
+                }
+
+                $container->register('payum.reference_index', StorageReferenceIndex::class)
+                    ->setArguments([new Reference($storageId)]);
             }
         }
     }
