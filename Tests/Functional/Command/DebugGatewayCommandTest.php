@@ -36,6 +36,21 @@ class DebugGatewayCommandTest extends WebTestCase
         $this->assertStringContainsString('Payum\Core\Model\ArrayObject', $output);
     }
 
+    public function testShouldListTheHandlersCapabilitiesAndMiddlewareOfAGatewayBuiltFromItsConfig(): void
+    {
+        if (! PayumVersion::supportsDependencyInjection()) {
+            $this->markTestSkipped('Needs payum/core 2.0 or later.');
+        }
+
+        $output = $this->executeConsole(new DebugGatewayCommand($this->client->getContainer()->get('payum')), [
+            'gateway-name' => 'offlineFromTag',
+        ]);
+
+        $this->assertStringContainsString('Payum\Core\Command\CaptureCommand => Payum\Offline\Handler\CaptureHandler', $output);
+        $this->assertStringContainsString("Capabilities:\n\tCapture", str_replace("\r", '', $output));
+        $this->assertStringContainsString('Payum\Core\Middleware\LockingMiddleware', $output);
+    }
+
     /**
      * @test
      */

@@ -18,6 +18,7 @@
 * `payum.templates.layout` sets the layout every gateway template extends, such as `@PayumCore/fragment.html.twig` or a template of the application.
 * `payum.dynamic_gateways.types` maps the `type` option of a stored gateway config to a 2.x gateway class, so stored configs build gateways without a 1.x factory.
 * `Payum\Core\Security\TokenIssuerInterface` and `Payum\Core\Template\RendererInterface` can be autowired with payum/core 2.x.
+* With payum/core 2.x, `debug:payum:gateway` lists the handler answering each command, the gateway's capabilities and the middleware its commands run through, outermost first.
 * The bundle registers the DBAL types Payum's Doctrine mappings use when the application has not: `object` on DBAL 4, which removed it, and `payum_identity` with payum/core 2.x, for token details stored as JSON.
 
 ### Removed
