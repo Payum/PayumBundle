@@ -24,4 +24,16 @@ class PayumBundleTest extends \PHPUnit\Framework\TestCase
         $this->expectNotToPerformAssertions();
         new PayumBundle;
     }
-} 
+
+    public function testShouldRegisterTheDbalTypesOfPayumsMappingsOnBoot(): void
+    {
+        if (! class_exists(\Payum\Core\Bridge\Doctrine\Types\IdentityType::class)) {
+            $this->markTestSkipped('Needs payum/core 2.0 or later.');
+        }
+
+        (new PayumBundle())->boot();
+
+        $this->assertTrue(\Doctrine\DBAL\Types\Type::hasType('object'));
+        $this->assertTrue(\Doctrine\DBAL\Types\Type::hasType('payum_identity'));
+    }
+}

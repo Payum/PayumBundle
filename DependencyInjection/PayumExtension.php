@@ -110,6 +110,9 @@ class PayumExtension extends Extension implements PrependExtensionInterface
             $this->loadIdempotency($config['idempotency'], $container);
         }
 
+        $this->loadTemplates($config['templates'], $container);
+        $this->loadSubscriptions($config['subscriptions'], $container);
+
         if ($container->hasDefinition('payum.profiler.payum_collector')) {
             $container->getDefinition('payum.profiler.payum_collector')->replaceArgument(0, $this->profilerSummary($config));
         }
@@ -188,6 +191,44 @@ class PayumExtension extends Extension implements PrependExtensionInterface
             // no priority on the tag: the middleware's own 900 applies
             ->addTag('payum.middleware')
         ;
+    }
+
+    protected function loadTemplates(array $config, ContainerBuilder $container): void
+    {
+        if (null === $config['layout']) {
+            return;
+        }
+
+        if (false === PayumVersion::supportsDependencyInjection()) {
+            throw new LogicException('"payum.templates.layout" needs payum/core 2.0 or later. Set "payum.template.layout" on the gateway with payum/core 1.x.');
+        }
+
+        $container->getDefinition('payum.builder')->addMethodCall('setLayout', [$config['layout']]);
+    }
+
+    /**
+     * Called on the builder, not shared through the global container: core builds the renewal factory per
+     * gateway and only takes these two from the builder.
+     */
+    protected function loadSubscriptions(array $config, ContainerBuilder $container): void
+    {
+        if (null === $config['renewal_payment_class'] && null === $config['renewal_payment_factory']) {
+            return;
+        }
+
+        if (false === PayumVersion::supportsDependencyInjection()) {
+            throw new LogicException('"payum.subscriptions" needs payum/core 2.0 or later.');
+        }
+
+        $builder = $container->getDefinition('payum.builder');
+
+        if (null !== $config['renewal_payment_class']) {
+            $builder->addMethodCall('setRenewalPaymentClass', [$config['renewal_payment_class']]);
+        }
+
+        if (null !== $config['renewal_payment_factory']) {
+            $builder->addMethodCall('setRenewalPaymentFactory', [new Reference($config['renewal_payment_factory'])]);
+        }
     }
 
     protected function loadIdempotency(array $config, ContainerBuilder $container): void
@@ -481,6 +522,14 @@ class PayumExtension extends Extension implements PrependExtensionInterface
 
         $payumBuilder = $container->getDefinition('payum.builder');
         $payumBuilder->addMethodCall('setGatewayConfigStorage', [new Reference('payum.dynamic_gateways.config_storage')]);
+
+        if ([] !== $dynamicGatewaysConfig['types'] && false === PayumVersion::supportsDependencyInjection()) {
+            throw new LogicException('"payum.dynamic_gateways.types" needs payum/core 2.0 or later.');
+        }
+
+        foreach ($dynamicGatewaysConfig['types'] as $type => $gatewayClass) {
+            $payumBuilder->addMethodCall('addGatewayType', [$type, $gatewayClass]);
+        }
     }
 
     /**

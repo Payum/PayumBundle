@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Payum\Bundle\PayumBundle\Builder\PayumCoreGatewayFactoryBuilder;
 use Payum\Bundle\PayumBundle\DI\SymfonyContainerAdapter;
 use Payum\Bundle\PayumBundle\Http\CurrentServerRequest;
+use Payum\Core\Security\TokenIssuerInterface;
+use Payum\Core\Template\RendererInterface;
 use Symfony\Bridge\PsrHttpMessage\HttpMessageFactoryInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -47,4 +49,15 @@ return static function (ContainerBuilder $container): void {
     $container->getDefinition('payum.builder')
         ->addMethodCall('setGlobalContainer', [new Reference('payum.di.global_container')])
     ;
+
+    // autowirable: the token issuer for every purpose, and the renderer of gateway templates
+    $container->register('payum.token_issuer', TokenIssuerInterface::class)
+        ->setFactory([new Reference('payum'), 'getTokenIssuer'])
+    ;
+    $container->setAlias(TokenIssuerInterface::class, 'payum.token_issuer')->setPublic(true);
+
+    $container->register('payum.renderer', RendererInterface::class)
+        ->setFactory([new Reference('payum'), 'renderer'])
+    ;
+    $container->setAlias(RendererInterface::class, 'payum.renderer')->setPublic(true);
 };

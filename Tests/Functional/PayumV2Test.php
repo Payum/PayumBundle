@@ -28,6 +28,13 @@ use Psr\Http\Client\ClientInterface;
 use Payum\Core\Model\Payment;
 use Payum\Core\Payum;
 use Payum\Core\Result\PaymentStatus;
+use Payum\Core\Model\BillingInterval;
+use Payum\Core\Model\Customer;
+use Payum\Core\Model\StoredPaymentMethod;
+use Payum\Core\Model\Subscription;
+use Payum\Core\Result\SubscriptionStatus;
+use Payum\Core\Security\TokenIssuerInterface;
+use Payum\Core\Security\TokenPurpose;
 use ReflectionObject;
 
 /**
@@ -185,6 +192,47 @@ class PayumV2Test extends WebTestCase
         $this->assertNotNull($this->getPayum()->getTokenStorage()->find($token->getHash()));
     }
 
+    public function testShouldCreateASubscriptionOnTheRouteOfItsToken(): void
+    {
+        $subscription = new Subscription();
+        $subscription->setGatewayName('offlineFromTag');
+        $subscription->setTotalAmount(1000);
+        $subscription->setCurrencyCode('EUR');
+        $subscription->setInterval(BillingInterval::fromString('1 month'));
+        $this->getPayum()->getStorage(Subscription::class)->update($subscription);
+
+        $token = static::getContainer()->get(TokenIssuerInterface::class)
+            ->create(TokenPurpose::CreateSubscription, 'offlineFromTag', $subscription, 'foo');
+
+        $this->assertStringStartsWith('http://localhost/payment/subscribe/', $token->getTargetUrl());
+
+        $this->client->request('GET', $token->getTargetUrl());
+
+        $this->assertSame($token->getAfterUrl(), $this->client->getResponse()->headers->get('Location'));
+        $storage = $this->getPayum()->getStorage(Subscription::class);
+        $this->assertSame(SubscriptionStatus::Active, $storage->find($storage->identify($subscription))->getStatus());
+    }
+
+    public function testShouldSaveAPaymentMethodOnTheRouteOfItsToken(): void
+    {
+        $customer = new Customer();
+        $customer->setCustomerId('customer-'.uniqid());
+        $this->getPayum()->getStorage(Customer::class)->update($customer);
+
+        $method = new StoredPaymentMethod();
+        $method->setGatewayName('offlineFromTag');
+        $method->setCustomer($customer);
+        $this->getPayum()->getStorage(StoredPaymentMethod::class)->update($method);
+
+        $token = $this->getPayum()->getTokenIssuer()->create(TokenPurpose::SavePaymentMethod, 'offlineFromTag', $method, 'foo');
+
+        $this->assertStringStartsWith('http://localhost/payment/save-method/', $token->getTargetUrl());
+
+        $this->client->request('GET', $token->getTargetUrl());
+
+        $this->assertSame($token->getAfterUrl(), $this->client->getResponse()->headers->get('Location'));
+    }
+
     public function testShouldShareTheServicesOfTheFrameworkWithPayum(): void
     {
         $container = static::getContainer()->get('payum.di.global_container');
@@ -200,7 +248,9 @@ class PayumV2Test extends WebTestCase
         $collector = static::getContainer()->get('payum.profiler.payum_collector');
         $collector->reset();
 
-        $capture = CaptureCommand::forPayment($this->storePayment(), idempotencyKey: 'key-1');
+        // unique: cache.app keeps the record from an earlier run
+        $key = uniqid('key-');
+        $capture = CaptureCommand::forPayment($this->storePayment(), idempotencyKey: $key);
         $this->getPayum()->getGateway('offlineFromTag')->execute($capture);
         $this->getPayum()->getGateway('offlineFromTag')->execute($capture);
         $collector->collect(new Request(), new Response());
@@ -208,7 +258,7 @@ class PayumV2Test extends WebTestCase
         $command = $collector->getCommands()[0];
         $this->assertSame('offlineFromTag', $command['gateway']);
         $this->assertSame(CaptureCommand::class, $command['command_class']);
-        $this->assertSame('key-1', $command['idempotency_key']);
+        $this->assertSame($key, $command['idempotency_key']);
         $this->assertNotNull($command['handler_class']);
         $this->assertSame(PaymentStatus::Captured->value, $command['result']['status']);
         $this->assertSame(PaymentStatus::Captured->value, $command['status_changes'][0]['to']);

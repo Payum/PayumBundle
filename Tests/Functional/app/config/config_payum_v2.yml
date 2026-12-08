@@ -50,6 +50,18 @@ payum:
             filesystem:
                 storage_dir: '%kernel.cache_dir%'
                 id_property: number
+        Payum\Core\Model\Subscription:
+            filesystem:
+                storage_dir: '%kernel.cache_dir%'
+                id_property: payum_id
+        Payum\Core\Model\StoredPaymentMethod:
+            filesystem:
+                storage_dir: '%kernel.cache_dir%'
+                id_property: payum_id
+        Payum\Core\Model\Customer:
+            filesystem:
+                storage_dir: '%kernel.cache_dir%'
+                id_property: customerId
     gateways:
         diGateway:
             factory: 'core'
