@@ -1,0 +1,4 @@
+payum_save_payment_method_do:
+    path: /payment/save-method/{payum_token}
+    defaults:
+        _controller: Payum\Bundle\PayumBundle\Controller\SavePaymentMethodController::doAction

@@ -22,6 +22,8 @@ return static function (ContainerBuilder $container): void {
     $container->setParameter('payum.refund_path', 'payum_refund_do');
     $container->setParameter('payum.cancel_path', 'payum_cancel_do');
     $container->setParameter('payum.payout_path', 'payum_payout_do');
+    $container->setParameter('payum.save_payment_method_path', 'payum_save_payment_method_do');
+    $container->setParameter('payum.create_subscription_path', 'payum_subscribe_do');
 
     $container->register('payum.builder', PayumBuilder::class)
         ->setPublic(false)
@@ -36,6 +38,9 @@ return static function (ContainerBuilder $container): void {
             'refund' => '%payum.refund_path%',
             'cancel' => '%payum.cancel_path%',
             'payout' => '%payum.payout_path%',
+            // payum/core 2.0 and later
+            'save_payment_method' => '%payum.save_payment_method_path%',
+            'create_subscription' => '%payum.create_subscription_path%',
         ]])
         ->addMethodCall('setCoreGatewayFactory', [new Reference('payum.core_gateway_factory_builder')])
     ;

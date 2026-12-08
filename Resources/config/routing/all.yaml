@@ -18,3 +18,9 @@ _payum_sync:
 
 _payum_cancel:
     resource: "@PayumBundle/Resources/config/routing/cancel.yaml"
+
+_payum_save_payment_method:
+    resource: "@PayumBundle/Resources/config/routing/save_payment_method.yaml"
+
+_payum_subscribe:
+    resource: "@PayumBundle/Resources/config/routing/subscribe.yaml"

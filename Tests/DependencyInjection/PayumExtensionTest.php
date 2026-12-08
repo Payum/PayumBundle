@@ -5,6 +5,7 @@ use Payum\Bundle\PayumBundle\DependencyInjection\Factory\Storage\StorageFactoryI
 use Payum\Bundle\PayumBundle\PayumVersion;
 use Payum\Core\Exception\InvalidArgumentException;
 use Payum\Offline\OfflineConfig;
+use Payum\Offline\OfflineGateway;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
@@ -397,6 +398,72 @@ class PayumExtensionTest extends TestCase
         $this->expectExceptionMessage('one storage of reference records');
 
         $this->loadStorages([\Payum\Core\Model\ReferenceRecord::class, ReferenceRecordSubclass::class]);
+    }
+
+    public function testShouldSetTheLayoutOfGatewayTemplates(): void
+    {
+        $this->skipUnlessPayumSupportsDependencyInjection();
+
+        $container = $this->loadConfig(['templates' => ['layout' => '@PayumCore/fragment.html.twig']]);
+
+        $this->assertContains(['setLayout', ['@PayumCore/fragment.html.twig']], $container->getDefinition('payum.builder')->getMethodCalls());
+    }
+
+    public function testShouldKeepPayumsLayoutByDefault(): void
+    {
+        $container = $this->loadConfig([]);
+
+        $this->assertNotContains('setLayout', array_column($container->getDefinition('payum.builder')->getMethodCalls(), 0));
+    }
+
+    public function testShouldCreateRenewalsOfTheGivenClass(): void
+    {
+        $this->skipUnlessPayumSupportsDependencyInjection();
+
+        $container = $this->loadConfig(['subscriptions' => ['renewal_payment_class' => 'App\Entity\Payment']]);
+
+        $this->assertContains(['setRenewalPaymentClass', ['App\Entity\Payment']], $container->getDefinition('payum.builder')->getMethodCalls());
+    }
+
+    public function testShouldCreateRenewalsWithTheGivenFactory(): void
+    {
+        $this->skipUnlessPayumSupportsDependencyInjection();
+
+        $container = $this->loadConfig(['subscriptions' => ['renewal_payment_factory' => 'app.renewal_factory']]);
+
+        $calls = array_values(array_filter($container->getDefinition('payum.builder')->getMethodCalls(), static fn (array $call): bool => 'setRenewalPaymentFactory' === $call[0]));
+
+        $this->assertEquals([['setRenewalPaymentFactory', [new Reference('app.renewal_factory')]]], $calls);
+    }
+
+    public function testThrowIfBothARenewalClassAndFactoryAreSet(): void
+    {
+        $this->expectException(\Symfony\Component\Config\Definition\Exception\InvalidConfigurationException::class);
+        $this->expectExceptionMessage('not both');
+
+        $this->loadConfig(['subscriptions' => ['renewal_payment_class' => 'App\Entity\Payment', 'renewal_payment_factory' => 'app.renewal_factory']]);
+    }
+
+    public function testShouldRegisterTheGatewayTypesStoredConfigsName(): void
+    {
+        $this->skipUnlessPayumSupportsDependencyInjection();
+
+        $extension = new PayumExtension;
+        $extension->addStorageFactory(new FeeStorageFactory());
+
+        $container = new ContainerBuilder;
+        $container->setParameter('kernel.debug', false);
+        $container->setParameter('kernel.bundles', []);
+
+        $extension->load([[
+            'security' => ['token_storage' => ['Payum\Core\Model\Token' => ['bar_storage' => ['bar_opt' => 'val']]]],
+            'dynamic_gateways' => [
+                'config_storage' => ['Payum\Core\Model\GatewayConfig' => ['bar_storage' => ['bar_opt' => 'val']]],
+                'types' => ['offline' => OfflineGateway::class],
+            ],
+        ]], $container);
+
+        $this->assertContains(['addGatewayType', ['offline', OfflineGateway::class]], $container->getDefinition('payum.builder')->getMethodCalls());
     }
 
     /**

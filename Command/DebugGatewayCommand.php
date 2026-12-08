@@ -66,6 +66,8 @@ class DebugGatewayCommand extends Command
                 continue;
             }
 
+            $this->writeCommandSide($gateway, $output);
+
             $rp = new \ReflectionProperty($gateway, 'actions');
             $rp->setAccessible(true);
             $actions = $rp->getValue($gateway);
@@ -128,6 +130,39 @@ class DebugGatewayCommand extends Command
         }
 
         return 0;
+    }
+
+    /**
+     * payum/core 2.x: the handler answering each command, what the gateway can do and the middleware every
+     * command runs through, outermost first. Nothing with payum/core 1.x.
+     */
+    private function writeCommandSide(Gateway $gateway, OutputInterface $output): void
+    {
+        if (false === method_exists($gateway, 'middleware')) {
+            return;
+        }
+
+        $rp = new \ReflectionProperty($gateway, 'handlerMap');
+        $handlerMap = $rp->getValue($gateway);
+
+        $output->writeln("\t<info>Handlers:</info>");
+        foreach ($handlerMap?->commands() ?? [] as $commandClass) {
+            $output->writeln(sprintf("\t%s => %s", $commandClass, $handlerMap->bindings()[$handlerMap->serviceIdFor($commandClass)] ?? $handlerMap->serviceIdFor($commandClass)));
+        }
+
+        $output->writeln("");
+        $output->writeln("\t<info>Capabilities:</info>");
+        foreach ($gateway->capabilities() as $capability) {
+            $output->writeln(sprintf("\t%s", $capability->name));
+        }
+
+        $output->writeln("");
+        $output->writeln("\t<info>Middleware:</info>");
+        foreach ($gateway->middleware() as $middleware) {
+            $output->writeln(sprintf("\t%s", get_class($middleware)));
+        }
+
+        $output->writeln("");
     }
 
     protected function getMethodCode(\ReflectionMethod $reflectionMethod): array

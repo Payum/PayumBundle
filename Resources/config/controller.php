@@ -9,6 +9,8 @@ use Payum\Bundle\PayumBundle\Controller\NotifyController;
 use Payum\Bundle\PayumBundle\Controller\PayoutController;
 use Payum\Bundle\PayumBundle\Controller\PayumController;
 use Payum\Bundle\PayumBundle\Controller\RefundController;
+use Payum\Bundle\PayumBundle\Controller\SavePaymentMethodController;
+use Payum\Bundle\PayumBundle\Controller\SubscribeController;
 use Payum\Bundle\PayumBundle\Controller\SyncController;
 use Symfony\Component\DependencyInjection\ChildDefinition;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -61,6 +63,19 @@ return static function (ContainerBuilder $container): void {
     ;
 
     $container->setDefinition(SyncController::class, new ChildDefinition(PayumController::class))
+        ->setPublic(true)
+        ->setAutowired(true)
+        ->addTag('container.service_subscriber')
+    ;
+
+    // payum/core 2.0 and later: the flows of save-payment-method and create-subscription tokens
+    $container->setDefinition(SavePaymentMethodController::class, new ChildDefinition(PayumController::class))
+        ->setPublic(true)
+        ->setAutowired(true)
+        ->addTag('container.service_subscriber')
+    ;
+
+    $container->setDefinition(SubscribeController::class, new ChildDefinition(PayumController::class))
         ->setPublic(true)
         ->setAutowired(true)
         ->addTag('container.service_subscriber')

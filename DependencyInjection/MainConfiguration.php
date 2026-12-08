@@ -55,8 +55,45 @@ class MainConfiguration implements ConfigurationInterface
         $this->addStoragesSection($rootNode);
         $this->addLockingSection($rootNode);
         $this->addIdempotencySection($rootNode);
+        $this->addTemplatesSection($rootNode);
+        $this->addSubscriptionsSection($rootNode);
 
         return $tb;
+    }
+
+    /**
+     * payum/core 2.x: the layout every gateway template extends.
+     */
+    protected function addTemplatesSection(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode->children()
+            ->arrayNode('templates')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->scalarNode('layout')->defaultNull()->info('A Twig template name, such as "@PayumCore/fragment.html.twig" or "payment/layout.html.twig". Null keeps Payum\'s own layout.')->end()
+                ->end()
+            ->end()
+        ;
+    }
+
+    /**
+     * payum/core 2.x: what Payum creates for each renewal a gateway reports.
+     */
+    protected function addSubscriptionsSection(ArrayNodeDefinition $rootNode): void
+    {
+        $rootNode->children()
+            ->arrayNode('subscriptions')
+                ->addDefaultsIfNotSet()
+                ->children()
+                    ->scalarNode('renewal_payment_class')->defaultNull()->info('The payment class renewals are created as. It needs a storage.')->end()
+                    ->scalarNode('renewal_payment_factory')->defaultNull()->info('The id of a service implementing Payum\\Core\\Subscription\\RenewalPaymentFactoryInterface.')->end()
+                ->end()
+                ->validate()
+                    ->ifTrue(static fn (array $v): bool => null !== $v['renewal_payment_class'] && null !== $v['renewal_payment_factory'])
+                    ->thenInvalid('Set "renewal_payment_class" or "renewal_payment_factory", not both: a factory decides the class itself.')
+                ->end()
+            ->end()
+        ;
     }
 
     /**
@@ -227,6 +264,14 @@ class MainConfiguration implements ConfigurationInterface
     {
         $dynamicGatewaysNode->children()
             ->booleanNode('sonata_admin')->defaultFalse()
+        ;
+
+        // payum/core 2.x: the gateway class a stored config's "type" option names
+        $dynamicGatewaysNode->children()
+            ->arrayNode('types')
+                ->useAttributeAsKey('type')
+                ->scalarPrototype()->end()
+            ->end()
         ;
 
         $storageNode = $dynamicGatewaysNode->children()
