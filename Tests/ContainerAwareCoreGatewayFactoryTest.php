@@ -116,4 +116,34 @@ class ContainerAwareCoreGatewayFactoryTest extends TestCase
             'foo' => '',
         ]));
     }
+
+    /**
+     * @dataProvider provideReferences
+     */
+    public function testShouldKeepOptionsOfAStoredGatewayConfigLiteral(string $value): void
+    {
+        $container = new Container();
+        $container->setParameter('a_parameter', 'aValue');
+        $container->setParameter('app_parameter', 'appValue');
+        $container->set('a_service', new stdClass());
+
+        $actual = null;
+
+        (new ContainerAwareCoreGatewayFactory($container))->create([
+            'an_option' => $value,
+            'from_app' => '%app_parameter%',
+            'payum.stored_options' => ['an_option'],
+            'test' => function (ArrayObject $config) use (&$actual): void {
+                $actual = [$config['an_option'], $config['from_app']];
+            },
+        ]);
+
+        $this->assertSame([$value, 'appValue'], $actual);
+    }
+
+    public static function provideReferences(): iterable
+    {
+        yield 'parameter' => ['%a_parameter%'];
+        yield 'service' => ['@a_service'];
+    }
 }

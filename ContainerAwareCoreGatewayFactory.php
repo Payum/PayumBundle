@@ -8,6 +8,12 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 class ContainerAwareCoreGatewayFactory extends CoreGatewayFactory
 {
+    /**
+     * The config key payum/core lists the options of a stored gateway config under. The value of
+     * Payum\Core\Registry\DynamicRegistry::STORED_OPTIONS, which not every supported payum/core has.
+     */
+    private const STORED_OPTIONS = 'payum.stored_options';
+
     private ContainerInterface $container;
 
     public function __construct(ContainerInterface $container, array $defaultConfig = [])
@@ -19,8 +25,15 @@ class ContainerAwareCoreGatewayFactory extends CoreGatewayFactory
 
     protected function buildClosures(ArrayObject $config): void
     {
+        $storedOptions = $config[self::STORED_OPTIONS] ?? [];
+
         foreach ($config as $name => $value) {
             if (! $value || ! is_string($value)) {
+                continue;
+            }
+
+            // Stored options are plain values, never references.
+            if (in_array($name, $storedOptions, true)) {
                 continue;
             }
 

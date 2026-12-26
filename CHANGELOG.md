@@ -14,6 +14,9 @@
 * `payum.idempotency` keeps idempotency records in a cache pool (`cache_pool`), a Doctrine DBAL table (`dbal_connection`, `table`) or a store of your own (`service`), so a repeated key is recognised across requests.
 * The Payum profiler panel shows much more. With payum/core 2.x it lists every command: gateway, handler, idempotency key, token, status changes, webhook, result, failure or exception, and time taken. A repeated idempotency key answered from the store is marked as replayed, and a command some other middleware answered before any handler ran is flagged. It also lists the middleware each gateway used runs, outermost first. On both versions it lists every registered gateway (from config, a tag, a service or a dynamic gateway config) with its factory, plus the locking, idempotency, dynamic gateway and storage settings. It never shows gateway options or keys. The toolbar shows command count, failures, time and last status. Commands and 1.x actions appear on the Performance panel in the `payum` category.
 
+### Changed
+* Options of a gateway config stored in a database are plain values: `%parameter%` and `@service` are no longer resolved in them. It needs a payum/core that lists those options under `payum.stored_options`. References in the bundle configuration and in tagged services keep working.
+
 ### Removed
 * **BREAKING**: Dropped support for Symfony 5.4. The minimum supported version is now Symfony 6.4.
 * **BREAKING**: Dropped support for PHP 8.0. The minimum supported version is now PHP 8.1.
